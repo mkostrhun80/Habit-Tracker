@@ -1,5 +1,5 @@
-import {STORAGE_KEY,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats} from './core.mjs?v=3';
-import {createCellInteraction} from './interaction.mjs?v=3';
+import {STORAGE_KEY,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats} from './core.mjs?v=4';
+import {createCellInteraction} from './interaction.mjs?v=4';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>dateKey(new Date());
@@ -86,7 +86,7 @@ $('#manage-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if
 $('#confirm-delete').onclick=()=>{const next=structuredClone(state);next.habits=next.habits.filter(h=>h.id!==deleting);if(commit(next)){$('#delete-dialog').close();render();renderManager();}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('#theme').value=document.documentElement.dataset.theme||'system';$('#theme').onchange=e=>{try{localStorage.setItem('navyky-theme',e.target.value);}catch{showNotice('Vzhled se nepodařilo uložit.',true);}document.documentElement.dataset.theme=e.target.value;updateThemeColor();};
-function updateThemeColor(){const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);$('meta[name=theme-color]').content=dark?'#1e2b24':'#f7fbf9';}
+function updateThemeColor(){const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);$('meta[name=theme-color]').content=dark?'#222a32':'#f7f8fa';}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updateThemeColor);updateThemeColor();
 $('#offline-info').onclick=()=>{$('#offline-state').textContent=offlineReady?'Aplikace je připravena fungovat i bez připojení. Po zavření ji můžete znovu otevřít.':'Pro offline používání je potřeba dokončit první načtení přes zabezpečenou adresu. Nechte aplikaci chvíli otevřenou s připojením.';$('#offline-dialog').showModal();};
 if('serviceWorker' in navigator){
