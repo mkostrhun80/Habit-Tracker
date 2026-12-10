@@ -1,0 +1,48 @@
+import {STORAGE_KEY,dateKey,parseDate,shiftDate,initialState,validateState,persist,setCompletion} from './core.mjs';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>dateKey(new Date());
+let state=initialState(), writable=true, start=shiftDate(today(),-1), editing=null, deleting=null, offlineReady=false;
+try{const saved=localStorage.getItem(STORAGE_KEY);state=saved?validateState(JSON.parse(saved)):persist(localStorage,state);}catch(error){writable=false;showNotice('Uložená data nelze načíst. Povolte úložiště prohlížeče a stránku znovu otevřete. Data nebyla přepsána.',true);}
+function showNotice(message,error=false){$('#notice').textContent=message;$('#notice').classList.toggle('error',error);}
+function commit(next){
+  if(!writable){showNotice('Změnu nelze uložit. Úložiště není dostupné.',true);return false;}
+  try{persist(localStorage,next);state=next;showNotice('');return true;}catch{showNotice('Změnu se nepodařilo uložit. Zkontrolujte volné místo a oprávnění úložiště.',true);return false;}
+}
+const longDate=key=>parseDate(key).toLocaleDateString('cs-CZ',{day:'numeric',month:'long',year:'numeric'});
+function render(){
+ const current=today(), dates=[start,shiftDate(start,1),shiftDate(start,2)], first=parseDate(start), last=parseDate(dates[2]);
+ $('#month').textContent=first.toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
+ $('#range').textContent=first.getFullYear()!==last.getFullYear()?`${first.toLocaleDateString('cs-CZ')} – ${last.toLocaleDateString('cs-CZ')}`:first.getMonth()!==last.getMonth()?`${first.getDate()}. ${first.getMonth()+1}. – ${last.getDate()}. ${last.getMonth()+1}. ${last.getFullYear()}`:`${first.getDate()}.–${last.getDate()}. ${last.getMonth()+1}. ${last.getFullYear()}`;
+ $('#habit-table').innerHTML=`<table aria-label="Splnění návyků podle dnů"><colgroup><col class="name-col"><col><col><col></colgroup><thead><tr><th scope="col">Návyk</th>${dates.map(d=>`<th scope="col" class="${d===current?'today':''}" ${d===current?'aria-current="date"':''}><div class="day-label">${d===current?'Dnes':parseDate(d).toLocaleDateString('cs-CZ',{weekday:'short'})}</div><span>${parseDate(d).getDate()}. ${parseDate(d).getMonth()+1}.</span></th>`).join('')}</tr></thead><tbody>${state.habits.map(h=>`<tr><th scope="row">${esc(h.name)}</th>${dates.map(d=>`<td class="${d===current?'today':''}"><label class="check-area"><input type="checkbox" data-id="${esc(h.id)}" data-date="${d}" aria-label="${esc(h.name)}, ${longDate(d)}${d>current?', budoucí den':''}" ${h.days[d]?'checked':''} ${d>current||!writable?'disabled':''}></label></td>`).join('')}</tr>`).join('')}</tbody></table>${state.habits.length?'':'<p class="empty">Zatím tu nejsou žádné návyky. Přidejte první.</p>'}`;
+ $('#today').disabled=dates.includes(current)&&start===shiftDate(current,-1);
+ $('#previous').disabled=start<='1900-01-03';$('#next').disabled=start>='9999-12-27';
+ $('#jump').value=start;
+ $('#storage-status').textContent=writable?'Ukládá se v tomto zařízení':'Úložiště není dostupné';
+}
+$('#habit-table').addEventListener('change',e=>{
+ const input=e.target;if(!input.matches('input[type=checkbox]'))return;
+ try{if(!commit(setCompletion(state,input.dataset.id,input.dataset.date,input.checked,today())))input.checked=!input.checked;}catch(error){input.checked=!input.checked;showNotice(error.message,true);render();}
+});
+function navigate(key){start=key;render();}
+$('#previous').onclick=()=>navigate(shiftDate(start,-3));$('#next').onclick=()=>navigate(shiftDate(start,3));$('#today').onclick=()=>navigate(shiftDate(today(),-1));
+$('#jump').onchange=e=>{if(e.target.value&&e.target.checkValidity()){try{parseDate(e.target.value);navigate(e.target.value);}catch{showNotice('Vyberte platné datum.',true);}}};
+function openEditor(id=null){editing=id;const h=state.habits.find(h=>h.id===id);$('#editor-title').textContent=h?'Přejmenovat návyk':'Přidat návyk';$('#habit-name').value=h?.name||'';$('#habit-name').setCustomValidity('');$('#editor').showModal();$('#habit-name').focus();}
+$('#add').onclick=()=>openEditor();$('#habit-name').oninput=e=>e.target.setCustomValidity('');
+$('#habit-form').onsubmit=e=>{e.preventDefault();const name=$('#habit-name').value.trim();if(!name){$('#habit-name').setCustomValidity('Vyplňte název návyku.');$('#habit-name').reportValidity();return;}const next=structuredClone(state);if(editing){const h=next.habits.find(h=>h.id===editing);if(!h){$('#editor').close();return;}h.name=name;}else next.habits.push({id:crypto.randomUUID(),name,days:{}});if(commit(next)){$('#editor').close();render();if($('#manager').open)renderManager();}};
+function renderManager(){
+ $('#manage-list').innerHTML=state.habits.length?state.habits.map((h,i)=>`<div class="manage-item"><p class="manage-name">${esc(h.name)}</p><div class="manage-actions"><button data-edit="${esc(h.id)}">Přejmenovat</button><button data-move="-1" data-id="${esc(h.id)}" aria-label="Posunout ${esc(h.name)} nahoru" ${i===0?'disabled':''}>Nahoru</button><button data-move="1" data-id="${esc(h.id)}" aria-label="Posunout ${esc(h.name)} dolů" ${i===state.habits.length-1?'disabled':''}>Dolů</button><button class="delete" data-delete="${esc(h.id)}" aria-label="Smazat ${esc(h.name)}">Smazat</button></div></div>`).join(''):'<p class="dialog-description">Žádné návyky k úpravě.</p>';
+}
+$('#manage').onclick=()=>{renderManager();$('#manager').showModal();};$('#manager-done').onclick=()=>$('#manager').close();
+$('#manage-list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.edit)openEditor(b.dataset.edit);if(b.dataset.move){const next=structuredClone(state),i=next.habits.findIndex(h=>h.id===b.dataset.id),j=i+Number(b.dataset.move);if(i>=0&&j>=0&&j<next.habits.length){[next.habits[i],next.habits[j]]=[next.habits[j],next.habits[i]];if(commit(next)){render();renderManager();const moved=[...$('#manage-list').querySelectorAll('[data-move]')].find(x=>x.dataset.id===b.dataset.id&&x.dataset.move===b.dataset.move);if(moved&&!moved.disabled)moved.focus();}}}if(b.dataset.delete){deleting=b.dataset.delete;const h=state.habits.find(h=>h.id===deleting);$('#delete-description').textContent=h.name;$('#delete-dialog').showModal();$('#delete-dialog [data-close]').focus();}};
+$('#confirm-delete').onclick=()=>{const next=structuredClone(state);next.habits=next.habits.filter(h=>h.id!==deleting);if(commit(next)){$('#delete-dialog').close();render();renderManager();}};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('#theme').value=document.documentElement.dataset.theme||'system';$('#theme').onchange=e=>{try{localStorage.setItem('navyky-theme',e.target.value);}catch{showNotice('Vzhled se nepodařilo uložit.',true);}document.documentElement.dataset.theme=e.target.value;updateThemeColor();};
+function updateThemeColor(){const dark=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);$('meta[name=theme-color]').content=dark?'#181818':'#fafafa';}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',updateThemeColor);updateThemeColor();
+$('#offline-info').onclick=()=>{$('#offline-state').textContent=offlineReady?'Aplikace je připravena fungovat i bez připojení. Po zavření ji můžete znovu otevřít.':'Pro offline používání je potřeba dokončit první načtení přes zabezpečenou adresu. Nechte aplikaci chvíli otevřenou s připojením.';$('#offline-dialog').showModal();};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;}).catch(()=>{offlineReady=false;});}
+window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY&&e.newValue){try{state=validateState(JSON.parse(e.newValue));render();if($('#manager').open)renderManager();}catch{showNotice('Data v jiném okně nelze načíst.',true);}}if(e.key==='navyky-theme'){document.documentElement.dataset.theme=e.newValue||'system';$('#theme').value=e.newValue||'system';updateThemeColor();}});
+let lastDay=today();function refreshDay(){if(today()!==lastDay){const followed=start===shiftDate(lastDay,-1);lastDay=today();if(followed)start=shiftDate(lastDay,-1);render();}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});window.addEventListener('focus',refreshDay);setInterval(refreshDay,30000);
+render();

@@ -1,11 +1,42 @@
-<div align="center">
+# Návyky
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Jednoduchá mobilní webová aplikace v češtině. Bez registrace, analytiky, externích knihoven a serverové databáze.
 
-  <h1>Built with AI Studio</h2>
+## Používání
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- Tabulka ukazuje tři dny. Klepnutí na checkbox okamžitě uloží změnu.
+- Dnešek je podbarvený, budoucí dny nelze zaškrtnout.
+- Tlačítka Předchozí / Další procházejí historii po třech dnech. Na libovolný den lze přejít výběrem data.
+- Přidávání, přejmenování a změna pořadí jsou dostupné přímo v aplikaci. Smazání celého návyku i historie vyžaduje potvrzení.
+- Světlý a tmavý režim, případně vzhled podle zařízení.
+- Data jsou uložená v localStorage pro danou adresu, prohlížeč a zařízení. Zůstanou po zavření aplikace; nesynchronizují se mezi zařízeními. Smazání dat webu je odstraní.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Instalace a offline režim
 
-</div>
+Otevřete aplikaci jednou online přes HTTPS a počkejte na přípravu offline režimu (tlačítko **Používat offline** ukáže stav). Potom funguje i po zavření a opětovném otevření bez připojení. V nabídce prohlížeče zvolte **Nainstalovat aplikaci** / **Přidat na plochu**. Na iPhonu použijte Safari → Sdílet → Přidat na plochu.
+
+Jde o PWA, ne o balíček pro App Store nebo Google Play. Nevyžaduje uživatelský účet. Pokud hosting zobrazuje přihlášení pro přístup k soukromé ukázce, samotná aplikace jej nevyužívá; zdrojové soubory lze hostovat na libovolném statickém HTTPS hostingu.
+
+## Lokální spuštění
+
+Vyžaduje pouze Python 3:
+
+```sh
+python3 -m http.server 5173 --directory dist
+```
+
+Otevřete http://localhost:5173. Service worker funguje na localhostu i HTTPS. Přímé otevření HTML přes `file://` není podporovaný způsob instalace.
+
+## Ověření
+
+Vyžaduje Node.js 20 nebo novější:
+
+```sh
+node --test tests/core.test.mjs
+node --check dist/app.mjs
+node --check dist/sw.js
+```
+
+## Nasazení
+
+Publikujte obsah složky `dist` na statický HTTPS hosting. Všechny cesty jsou relativní, takže funguje také podadresář repozitáře na GitHub Pages. Při změnách statických souborů zvyšte verzi cache v `dist/sw.js`, aby se aktualizoval celý offline balíček.

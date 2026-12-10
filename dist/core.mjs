@@ -1,0 +1,30 @@
+export const STORAGE_KEY = 'navyky-data-v1';
+export const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+export function parseDate(key) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) throw new Error('Neplatné datum');
+  const [y,m,d] = key.split('-').map(Number);
+  const date = new Date(y,m-1,d,12);
+  if (dateKey(date)!==key) throw new Error('Neplatné datum');
+  return date;
+}
+export function shiftDate(key, amount) { const date=parseDate(key); date.setDate(date.getDate()+amount); return dateKey(date); }
+export function initialState() {return {version:1,habits:[{id:'water',name:'Vypít 3 l vody',days:{}},{id:'reading',name:'Přečíst 5–10 stránek',days:{}}]};}
+export function validateState(state) {
+  if(state?.version!==1||!Array.isArray(state.habits)) throw new Error('Neplatná uložená data');
+  const ids=new Set();
+  for(const h of state.habits){
+    if(typeof h.id!=='string'||!h.id||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||h.name.length>120||!h.days||typeof h.days!=='object'||Array.isArray(h.days)) throw new Error('Neplatný návyk');
+    ids.add(h.id);
+    for(const [date,value] of Object.entries(h.days)){parseDate(date);if(value!==true)throw new Error('Neplatný záznam');}
+  }
+  return state;
+}
+export function persist(storage,state){validateState(state);storage.setItem(STORAGE_KEY,JSON.stringify(state));return state;}
+export function setCompletion(state,id,date,checked,today){
+  parseDate(date);parseDate(today);
+  if(date>today)throw new Error('Budoucí dny nelze upravovat.');
+  const next=structuredClone(state),habit=next.habits.find(h=>h.id===id);
+  if(!habit)throw new Error('Návyk neexistuje.');
+  if(checked)habit.days[date]=true;else delete habit.days[date];
+  return next;
+}
