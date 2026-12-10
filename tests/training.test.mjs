@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialState,setDayStatus,periodStats,persist,validateState,STORAGE_KEY} from '../dist/core.mjs';
+import {createCellInteraction} from '../dist/interaction.mjs';
+const TODAY='2026-12-10';
+function fixture(value){
+ let state=initialState(),time=1000,fail=false;
+ if(value)state=setDayStatus(state,'water',TODAY,value,TODAY);
+ const storage=new Map();
+ const gestures=createCellInteraction({now:()=>time,read:(id,d)=>state.habits.find(h=>h.id===id).days[d],write:(id,d,status)=>{
+  if(fail)return false;
+  state=setDayStatus(state,id,d,status,TODAY);
+  persist({setItem:(k,v)=>storage.set(k,v)},state);return true;
+ }});
+ return {gestures,value:()=>state.habits[0].days[TODAY],tick:n=>time+=n,fail:()=>fail=true,storage};
+}
+test('jedno klepnutí se okamžitě uloží, dvojklik vytvoří pomlčku',()=>{
+ const f=fixture();f.gestures.activate('water',TODAY);assert.equal(f.value(),true);
+ assert.equal(JSON.parse(f.storage.get(STORAGE_KEY)).habits[0].days[TODAY],true);
+ f.tick(120);f.gestures.activate('water',TODAY,{detail:2});assert.equal(f.value(),'skip');
+ assert.equal(validateState(JSON.parse(f.storage.get(STORAGE_KEY))).habits[0].days[TODAY],'skip');
+});
+test('dvojité mobilní klepnutí funguje i při detail=0',()=>{
+ const f=fixture();f.gestures.activate('water',TODAY,{pointer:true,detail:0});f.tick(220);
+ f.gestures.activate('water',TODAY,{pointer:true,detail:0});assert.equal(f.value(),'skip');
+});
+test('dvojklik z pomlčky ji odstraní, ze splněného vytvoří pomlčku',()=>{
+ for(const [before,after] of [['skip',undefined],[true,'skip']]){
+  const f=fixture(before);f.gestures.activate('water',TODAY);f.tick(100);f.gestures.activate('water',TODAY,{detail:2});assert.equal(f.value(),after);
+ }
+});
+test('oddělené kliknutí a klávesnice nepředstavují vynechání',()=>{
+ const f=fixture();f.gestures.activate('water',TODAY);f.tick(600);f.gestures.activate('water',TODAY);assert.equal(f.value(),undefined);
+ const k=fixture();k.gestures.activate('water',TODAY,{pointer:false});k.tick(50);k.gestures.activate('water',TODAY,{pointer:false});assert.equal(k.value(),undefined);
+});
+test('rychlé kliknutí do různých buněk nenastaví pomlčku',()=>{
+ const f=fixture();f.gestures.activate('water',TODAY);f.tick(80);f.gestures.activate('reading',TODAY);assert.equal(f.value(),true);
+ assert.equal(JSON.parse(f.storage.get(STORAGE_KEY)).habits[1].days[TODAY],true);
+});
+test('neúspěšné ukládání nemění existující záznam',()=>{const f=fixture(true);f.fail();assert.equal(f.gestures.activate('water',TODAY),false);assert.equal(f.value(),true);});
+test('stará data zůstávají platná a pomlčku lze odstranit nebo nahradit splněním',()=>{
+ const old=validateState(initialState());const skipped=setDayStatus(old,'water',TODAY,'skip',TODAY);
+ assert.deepEqual(old.habits[0].days,{});
+ assert.equal(setDayStatus(skipped,'water',TODAY,true,TODAY).habits[0].days[TODAY],true);
+ assert.deepEqual(setDayStatus(skipped,'water',TODAY,null,TODAY).habits[0].days,{});
+ assert.throws(()=>setDayStatus(skipped,'water','2026-12-11','skip',TODAY));
+});
+function trainingState(){let s=initialState();for(const [d,v] of [['2026-12-07',true],['2026-12-08','skip'],['2026-12-09',true]])s=setDayStatus(s,'water',d,v,TODAY);return s;}
+test('týden od pondělí: pomlčka a budoucí dny nepatří do plánu',()=>{
+ const stats=periodStats(trainingState(),TODAY,TODAY,'week');assert.equal(stats.start,'2026-12-07');assert.equal(stats.end,'2026-12-13');
+ assert.deepEqual(stats.habits[0],{id:'water',name:'Vypít 3 l vody',completed:2,skipped:1,planned:3});
+ assert.equal(stats.habits[1].planned,4);
+});
+test('měsíc vynechá pomlčku, navázaná historie obsahuje celé minulé období',()=>{
+ const state=trainingState();assert.equal(periodStats(state,TODAY,TODAY,'month').habits[0].planned,9);
+ assert.equal(periodStats(state,'2026-11-15',TODAY,'month').habits[0].planned,30);
+ assert.equal(periodStats(state,'2027-01-15',TODAY,'month').habits[0].planned,0);
+ const leap=periodStats(state,'2028-02-20','2028-03-01','month');assert.equal(leap.habits[0].planned,29);
+});
+test('týden přes přelom roku a prázdný seznam',()=>{
+ const stats=periodStats({version:1,habits:[]},'2027-01-01','2027-01-01','week');
+ assert.equal(stats.start,'2026-12-28');assert.equal(stats.end,'2027-01-03');assert.deepEqual(stats.habits,[]);
+});

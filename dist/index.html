@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fafafa">
+<meta name="theme-color" content="#f7fbf9">
 <meta name="description" content="Jednoduchý přehled návyků. Tři dny, checkboxy a vaše vlastní tempo. Offline a bez registrace.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Návyky">
@@ -11,9 +11,9 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=3">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('navyky-theme')||'system'}catch{}</script>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.mjs?v=3"></script>
 </head>
 <body>
 <div class="app">
@@ -33,8 +33,14 @@
     <button id="add" class="add-button"><span aria-hidden="true">＋</span> Přidat návyk</button>
     <div class="history-bar"><button id="today" class="small-button">Dnes</button><label class="date-label" for="jump">Přejít na datum <input id="jump" type="date" min="1900-01-01" max="9999-12-29" aria-label="Přejít na datum"></label></div>
   </section>
-  <p class="table-help">Klepnutím na checkbox zaznamenáte splnění. Minulé dny můžete kdykoli upravit.</p>
+  <p class="table-help">Klepnutí = splněno. Dvojklik nebo dvojité klepnutí = pomlčka (ten den nemám dělat). Další dvojklik pomlčku zruší. Minulé dny můžete upravit.</p>
   <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  <section class="statistics" aria-labelledby="stats-title">
+    <div class="stats-heading"><h2 id="stats-title">Statistika</h2><div class="stats-toggle" role="group" aria-label="Období statistiky"><button type="button" data-stats-period="week" aria-pressed="true">Týden</button><button type="button" data-stats-period="month" aria-pressed="false">Měsíc</button></div></div>
+    <p id="stats-range" class="stats-range"></p>
+    <div id="stats-table"></div>
+    <p class="stats-note">Přehled odpovídá zobrazenému období. Do plánu se počítají uplynulé dny včetně dneška; pomlčka a budoucí dny se vynechávají.</p>
+  </section>
 </main>
 <footer><span id="storage-status">Ukládá se v tomto zařízení</span><button id="offline-info" class="text-button">Používat offline</button></footer>
 </div>

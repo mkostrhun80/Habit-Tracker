@@ -15,16 +15,41 @@ export function validateState(state) {
   for(const h of state.habits){
     if(typeof h.id!=='string'||!h.id||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||h.name.length>120||!h.days||typeof h.days!=='object'||Array.isArray(h.days)) throw new Error('Neplatný návyk');
     ids.add(h.id);
-    for(const [date,value] of Object.entries(h.days)){parseDate(date);if(value!==true)throw new Error('Neplatný záznam');}
+    for(const [date,value] of Object.entries(h.days)){parseDate(date);if(value!==true&&value!=='skip')throw new Error('Neplatný záznam');}
   }
   return state;
 }
 export function persist(storage,state){validateState(state);storage.setItem(STORAGE_KEY,JSON.stringify(state));return state;}
 export function setCompletion(state,id,date,checked,today){
+  return setDayStatus(state,id,date,checked?true:null,today);
+}
+export function setDayStatus(state,id,date,status,today){
   parseDate(date);parseDate(today);
   if(date>today)throw new Error('Budoucí dny nelze upravovat.');
+  if(status!==true&&status!=='skip'&&status!==null)throw new Error('Neplatný stav dne.');
   const next=structuredClone(state),habit=next.habits.find(h=>h.id===id);
   if(!habit)throw new Error('Návyk neexistuje.');
-  if(checked)habit.days[date]=true;else delete habit.days[date];
+  if(status!==null)habit.days[date]=status;else delete habit.days[date];
   return next;
+}
+export function periodStats(state,anchor,today,mode='week'){
+  const date=parseDate(anchor);parseDate(today);
+  if(mode!=='week'&&mode!=='month')throw new Error('Neplatné období.');
+  let start,end;
+  if(mode==='week'){
+    start=shiftDate(anchor,-((date.getDay()+6)%7));end=shiftDate(start,6);
+  }else{
+    start=dateKey(new Date(date.getFullYear(),date.getMonth(),1,12));
+    end=dateKey(new Date(date.getFullYear(),date.getMonth()+1,0,12));
+  }
+  const through=end<today?end:today;
+  const habits=state.habits.map(h=>{
+    let completed=0,skipped=0,planned=0;
+    for(let d=start;d<=through;d=shiftDate(d,1)){
+      if(h.days[d]==='skip'){skipped++;continue;}
+      planned++;if(h.days[d]===true)completed++;
+    }
+    return {id:h.id,name:h.name,completed,skipped,planned};
+  });
+  return {start,end,through,habits};
 }

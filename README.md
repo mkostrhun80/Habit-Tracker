@@ -5,6 +5,8 @@ Jednoduchá mobilní webová aplikace v češtině. Bez registrace, analytiky, e
 ## Používání
 
 - Tabulka ukazuje tři dny. Klepnutí na checkbox okamžitě uloží změnu.
+- Dvojklik / dvojité klepnutí nastaví pomlčku: ten den návyk není plánovaný. Další dvojklik pomlčku odstraní; jedno klepnutí přepne na splněno. Klávesnicí lze pomlčku přepnout pomocí Shift + mezerník.
+- Pod tabulkou je týdenní / měsíční statistika jednotlivých návyků. Období odpovídá prostřednímu dni tabulky. Počítají se uplynulé dny včetně dneška, pomlčka se nezapočítává do plánu.
 - Dnešek je podbarvený, budoucí dny nelze zaškrtnout.
 - Tlačítka Předchozí / Další procházejí historii po třech dnech. Na libovolný den lze přejít výběrem data.
 - Přidávání, přejmenování a změna pořadí jsou dostupné přímo v aplikaci. Smazání celého návyku i historie vyžaduje potvrzení.
@@ -32,11 +34,11 @@ Otevřete http://localhost:5173. Service worker funguje na localhostu i HTTPS. P
 Vyžaduje Node.js 20 nebo novější:
 
 ```sh
-node --test tests/core.test.mjs
+node --test tests/*.test.mjs
 node --check dist/app.mjs
 node --check dist/sw.js
 ```
 
 ## Nasazení
 
-Publikujte obsah složky `dist` na statický HTTPS hosting. Všechny cesty jsou relativní, takže funguje také podadresář repozitáře na GitHub Pages. Při změnách statických souborů zvyšte verzi cache v `dist/sw.js`, aby se aktualizoval celý offline balíček.
+Publikujte obsah složky `dist` na statický HTTPS hosting. Všechny cesty jsou relativní, takže funguje také podadresář repozitáře na GitHub Pages. Při změnách statických souborů zvyšte verzi cache v `dist/sw.js` i parametr `v` u odkazů na CSS a JS v HTML, modulech a seznamu offline souborů, aby se aktualizoval celý offline balíček.
