@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f8fa">
+<meta name="theme-color" content="#15151c">
 <meta name="description" content="Jednoduchý přehled návyků. Tři dny, checkboxy a vaše vlastní tempo. Offline a bez registrace.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Návyky">
@@ -11,14 +11,14 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css?v=4">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('navyky-theme')||'system'}catch{}</script>
-<script type="module" src="./app.mjs?v=4"></script>
+<link rel="stylesheet" href="./styles.css?v=7">
+<script>document.documentElement.dataset.theme='dark';try{document.documentElement.dataset.theme=localStorage.getItem('navyky-theme')||'dark'}catch{}</script>
+<script type="module" src="./app.mjs?v=7"></script>
 </head>
 <body>
 <div class="app">
 <header class="app-header">
-  <a class="wordmark" href="./" aria-label="Návyky, úvodní přehled"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="m7.5 12 3 3 6-6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Návyky</a>
+  <a class="wordmark" href="./" aria-label="Návyky, úvodní přehled"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity=".55"/><rect x="3" y="14" width="7" height="7" rx="1.5" fill="currentColor" opacity=".55"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="currentColor"/></svg>Návyky</a>
   <label class="theme-label"><span class="sr-only">Vzhled aplikace</span><select id="theme" aria-label="Vzhled aplikace"><option value="system">Podle zařízení</option><option value="light">Světlý režim</option><option value="dark">Tmavý režim</option></select></label>
 </header>
 <main>
@@ -44,7 +44,7 @@
 </main>
 <footer><span id="storage-status">Ukládá se v tomto zařízení</span><button id="offline-info" class="text-button">Používat offline</button></footer>
 </div>
-<dialog id="editor" aria-labelledby="editor-title"><form id="habit-form"><div class="dialog-header"><h2 id="editor-title">Přidat návyk</h2><button type="button" class="close-button" data-close aria-label="Zavřít">×</button></div><label class="field-label" for="habit-name">Název návyku včetně cíle</label><input id="habit-name" type="text" maxlength="120" required placeholder="Např. Projít se 20 minut" autocomplete="off"><p class="field-help">Cíl napište přímo do názvu.</p><div class="dialog-actions"><button type="button" class="secondary" data-close>Zrušit</button><button type="submit" class="primary">Uložit</button></div></form></dialog>
+<dialog id="editor" aria-labelledby="editor-title"><form id="habit-form"><div class="dialog-header"><h2 id="editor-title">Přidat návyk</h2><button type="button" class="close-button" data-close aria-label="Zavřít">×</button></div><label class="field-label" for="habit-name">Název návyku včetně cíle</label><input id="habit-name" type="text" maxlength="120" required placeholder="Např. Projít se 20 minut" autocomplete="off"><p class="field-help">Cíl napište přímo do názvu.</p><label class="field-label" for="habit-color">Barva návyku</label><div class="color-field"><span id="color-preview" class="color-dot" aria-hidden="true"></span><select id="habit-color" class="color-select"><option value="blue">Modrá</option><option value="purple">Fialová</option><option value="orange">Oranžová</option><option value="teal">Tyrkysová</option><option value="rose">Růžová</option><option value="amber">Žlutá</option></select></div><div class="dialog-actions"><button type="button" class="secondary" data-close>Zrušit</button><button type="submit" class="primary">Uložit</button></div></form></dialog>
 <dialog id="manager" aria-labelledby="manager-title"><div class="dialog-header"><h2 id="manager-title">Upravit návyky</h2><button class="close-button" data-close aria-label="Zavřít">×</button></div><p class="dialog-description">Změňte název, pořadí nebo návyk smažte.</p><div id="manage-list"></div><div class="dialog-actions"><button id="manager-done" class="primary">Hotovo</button></div></dialog>
 <dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">Smazat návyk?</h2><p id="delete-description"></p><p class="dialog-description">Smaže se i celá jeho historie. Tuto akci nelze vrátit.</p><div class="dialog-actions"><button class="secondary" data-close>Zrušit</button><button id="confirm-delete" class="danger">Smazat návyk</button></div></dialog>
 <dialog id="offline-dialog" aria-labelledby="offline-title"><div class="dialog-header"><h2 id="offline-title">Návyky po ruce</h2><button class="close-button" data-close aria-label="Zavřít">×</button></div><p id="offline-state"></p><p>Pro samostatnou aplikaci zvolte v nabídce prohlížeče <strong>Přidat na plochu</strong> nebo <strong>Nainstalovat aplikaci</strong>. Na iPhonu otevřete tuto stránku v Safari a použijte nabídku Sdílet.</p><p class="dialog-description">Data se ukládají jen v tomto prohlížeči a zařízení. Smazáním dat webu se odstraní také návyky a jejich historie.</p><div class="dialog-actions"><button class="primary" data-close>Rozumím</button></div></dialog>

@@ -10,7 +10,7 @@ Jednoduchá mobilní webová aplikace v češtině. Bez registrace, analytiky, e
 - Dnešek je podbarvený, budoucí dny nelze zaškrtnout.
 - Tlačítka Předchozí / Další procházejí historii po třech dnech. Na libovolný den lze přejít výběrem data.
 - Přidávání, přejmenování a změna pořadí jsou dostupné přímo v aplikaci. Smazání celého návyku i historie vyžaduje potvrzení.
-- Světlý a tmavý režim, případně vzhled podle zařízení.
+- Každý návyk má vlastní barvu; upravit ji lze spolu s názvem. Kompaktní barevné řádky v tmavém i světlém režimu, případně vzhled podle zařízení.
 - Data jsou uložená v localStorage pro danou adresu, prohlížeč a zařízení. Zůstanou po zavření aplikace; nesynchronizují se mezi zařízeními. Smazání dat webu je odstraní.
 
 ## Instalace a offline režim

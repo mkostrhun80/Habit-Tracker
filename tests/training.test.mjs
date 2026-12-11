@@ -61,3 +61,16 @@ test('týden přes přelom roku a prázdný seznam',()=>{
  const stats=periodStats({version:1,habits:[]},'2027-01-01','2027-01-01','week');
  assert.equal(stats.start,'2026-12-28');assert.equal(stats.end,'2027-01-03');assert.deepEqual(stats.habits,[]);
 });
+
+test('barva zůstává stejná po přesunu a změně názvu, stará historie se zachová',async()=>{
+ const {habitColor}=await import('../dist/core.mjs');
+ const state=trainingState();
+ const before=habitColor(state.habits[0]);state.habits.reverse();
+ state.habits[1].name='Voda na trénink';assert.equal(habitColor(state.habits[1]),before);
+ state.habits[1].color='orange';
+ const storage=new Map();persist({setItem:(k,v)=>storage.set(k,v)},state);
+ const restored=validateState(JSON.parse(storage.get(STORAGE_KEY)));
+ assert.equal(habitColor(restored.habits[1]),'orange');
+ assert.equal(restored.habits[1].days['2026-12-08'],'skip');
+ assert.equal(restored.habits[1].days['2026-12-09'],true);
+});

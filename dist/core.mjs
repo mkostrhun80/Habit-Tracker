@@ -1,4 +1,12 @@
 export const STORAGE_KEY = 'navyky-data-v1';
+export const HABIT_COLORS=['blue','purple','orange','teal','rose','amber'];
+export function habitColor(habit){
+  if(HABIT_COLORS.includes(habit.color))return habit.color;
+  if(habit.id==='water')return 'blue';
+  if(habit.id==='reading')return 'purple';
+  let hash=0;for(const c of habit.id)hash=(hash*31+c.charCodeAt(0))>>>0;
+  return HABIT_COLORS[hash%HABIT_COLORS.length];
+}
 export const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export function parseDate(key) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) throw new Error('Neplatné datum');
@@ -15,6 +23,7 @@ export function validateState(state) {
   for(const h of state.habits){
     if(typeof h.id!=='string'||!h.id||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||h.name.length>120||!h.days||typeof h.days!=='object'||Array.isArray(h.days)) throw new Error('Neplatný návyk');
     ids.add(h.id);
+    if(h.color!==undefined&&!HABIT_COLORS.includes(h.color))throw new Error('Neplatná barva návyku');
     for(const [date,value] of Object.entries(h.days)){parseDate(date);if(value!==true&&value!=='skip')throw new Error('Neplatný záznam');}
   }
   return state;
