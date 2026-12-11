@@ -24,6 +24,28 @@ export function historyWindow(anchor,weeks=26){
   const dates=Array.from({length:weeks*7},(_,i)=>shiftDate(start,i));
   return {start,end:dates.at(-1),dates,columns:weeks};
 }
+export function withTrackingStarts(state,current){
+  parseDate(current);
+  const next=structuredClone(state);
+  for(const h of next.habits){
+    h.startedOn=[h.startedOn||current,current,...Object.keys(h.days)].sort()[0];
+  }
+  return validateState(next);
+}
+export function habitHistoryWindow(habit,anchor,current){
+  parseDate(anchor);parseDate(current);
+  const records=Object.keys(habit.days);
+  const first=[habit.startedOn||current,current,...records].sort()[0];
+  const start=anchor<first?anchor:first;
+  const last=[anchor,current,...records].sort().at(-1);
+  const utc=key=>{const [y,m,d]=key.split('-').map(Number);return Date.UTC(y,m-1,d);};
+  const count=Math.max(182,Math.round((utc(last)-utc(start))/86400000)+1);
+  const dates=[];
+  for(let i=0;i<Math.ceil(count/26)*26;i++){
+    const key=shiftDate(start,i);if(key.length!==10)break;dates.push(key);
+  }
+  return {start,end:dates.at(-1),dates,columns:26};
+}
 export function initialState() {return {version:1,habits:[{id:'water',name:'Vypít 3 l vody',days:{}},{id:'reading',name:'Přečíst 5–10 stránek',days:{}}]};}
 export function validateState(state) {
   if(state?.version!==1||!Array.isArray(state.habits)) throw new Error('Neplatná uložená data');
@@ -32,6 +54,7 @@ export function validateState(state) {
     if(typeof h.id!=='string'||!h.id||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||h.name.length>120||!h.days||typeof h.days!=='object'||Array.isArray(h.days)) throw new Error('Neplatný návyk');
     ids.add(h.id);
     if(h.color!==undefined&&!HABIT_COLORS.includes(h.color))throw new Error('Neplatná barva návyku');
+    if(h.startedOn!==undefined)parseDate(h.startedOn);
     for(const [date,value] of Object.entries(h.days)){parseDate(date);if(value!==true&&value!=='skip')throw new Error('Neplatný záznam');}
   }
   return state;
@@ -46,7 +69,7 @@ export function setDayStatus(state,id,date,status,today){
   if(status!==true&&status!=='skip'&&status!==null)throw new Error('Neplatný stav dne.');
   const next=structuredClone(state),habit=next.habits.find(h=>h.id===id);
   if(!habit)throw new Error('Návyk neexistuje.');
-  if(status!==null)habit.days[date]=status;else delete habit.days[date];
+  if(status!==null){habit.days[date]=status;habit.startedOn=habit.startedOn&&habit.startedOn<date?habit.startedOn:date;}else delete habit.days[date];
   return next;
 }
 export function periodStats(state,anchor,today,mode='week'){

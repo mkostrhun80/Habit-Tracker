@@ -1,11 +1,11 @@
-import {STORAGE_KEY,HABIT_COLORS,habitColor,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats,historyWindow} from './core.mjs?v=9';
-import {createCellInteraction} from './interaction.mjs?v=9';
+import {STORAGE_KEY,HABIT_COLORS,habitColor,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats,historyWindow,withTrackingStarts,habitHistoryWindow} from './core.mjs?v=10';
+import {createCellInteraction} from './interaction.mjs?v=10';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>dateKey(new Date());
 let state=initialState(), writable=true, selectedDate=today(), editing=null, deleting=null, offlineReady=false, statsMode='week', viewMode='week';
 try{const savedView=localStorage.getItem('navyky-view');if(savedView==='week'||savedView==='overview')viewMode=savedView;}catch{}
-try{const saved=localStorage.getItem(STORAGE_KEY);state=saved?validateState(JSON.parse(saved)):persist(localStorage,state);}catch(error){writable=false;showNotice('Uložená data nelze načíst. Povolte úložiště prohlížeče a stránku znovu otevřete. Data nebyla přepsána.',true);}
+try{const saved=localStorage.getItem(STORAGE_KEY);state=saved?validateState(JSON.parse(saved)):state;const tracked=withTrackingStarts(state,today());if(!saved||tracked.habits.some((h,i)=>h.startedOn!==state.habits[i].startedOn))persist(localStorage,tracked);state=tracked;}catch(error){writable=false;showNotice('Uložená data nelze načíst. Povolte úložiště prohlížeče a stránku znovu otevřete. Data nebyla přepsána.',true);}
 function showNotice(message,error=false){$('#notice').textContent=message;$('#notice').classList.toggle('error',error);}
 function commit(next){
   if(!writable){showNotice('Změnu nelze uložit. Úložiště není dostupné.',true);return false;}
@@ -18,27 +18,26 @@ function habitIcon(h){
 }
 const longDate=key=>parseDate(key).toLocaleDateString('cs-CZ',{day:'numeric',month:'long',year:'numeric'});
 function render(){
- const current=today(),weekly=viewMode==='week',grid=historyWindow(selectedDate,weekly?1:26),step=weekly?7:182;
- const focusDate=selectedDate<=current?selectedDate:(current>=grid.start?current:null);
+ const current=today(),weekly=viewMode==='week',grid=historyWindow(selectedDate,weekly?1:26),step=weekly?7:1;
  $('#month').textContent=parseDate(selectedDate).toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
  const first=parseDate(grid.start),last=parseDate(grid.end);
  $('#range').textContent=weekly?(first.getMonth()===last.getMonth()?`${first.getDate()}.–${last.getDate()}. ${last.getMonth()+1}. ${last.getFullYear()}`:`${first.toLocaleDateString('cs-CZ')} – ${last.toLocaleDateString('cs-CZ')}`):`${selectedDate===current?'Dnes · ':''}${parseDate(selectedDate).toLocaleDateString('cs-CZ')}`;
  document.querySelectorAll('[data-view-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.viewMode===viewMode)));
  $('#grid-range').hidden=weekly;
- $('#overview-help').textContent=weekly?'Klepnutí na den = splněno. Dvojité klepnutí = volný den (pomlčka). Kroužek vpravo označí den vybraný v kalendáři.':'Kroužek označí vybraný den, čtverečky ukazují 26 týdnů historie. Klepnutí = splněno, dvojité klepnutí = volný den (pomlčka).';
- $('#grid-range').textContent=`26 týdnů · ${longDate(grid.start)} – ${longDate(grid.end)}`;
- $('#habit-overview').innerHTML=state.habits.map((h,index)=>`
+ $('#overview-help').textContent=weekly?'Klepnutí na den = splněno. Dvojité klepnutí = volný den (pomlčka). Kroužek vpravo označí den vybraný v kalendáři.':'Kroužek označí vybraný den, čtverečky jdou od začátku sledování zleva doprava. Klepnutí = splněno, dvojité klepnutí = volný den (pomlčka).';
+ $('#grid-range').textContent='Historie od prvního dne sledování · zleva doprava';
+ $('#habit-overview').innerHTML=state.habits.map((h,index)=>{const habitGrid=weekly?grid:habitHistoryWindow(h,selectedDate,current);const focusDate=selectedDate<=current?selectedDate:(current>=habitGrid.start?current:null);return `
   <article class="habit-card" data-color="${habitColor(h)}" aria-labelledby="habit-title-${index}">
    <div class="habit-card-header"><div class="habit-card-name">${habitIcon(h)}<h2 id="habit-title-${index}">${esc(h.name)}</h2></div>
     <button type="button" class="day-control card-toggle" role="checkbox" aria-checked="false" data-id="${esc(h.id)}" data-date="${selectedDate}" ${selectedDate>current||!writable?'disabled':''}></button>
    </div>
-   <div class="habit-grid ${weekly?'week-grid':''}" role="group" aria-label="${weekly?'Týdenní značení':'Historie'} návyku ${esc(h.name)}" style="--grid-columns:${grid.columns}">${grid.dates.map(d=>`${weekly?`<div class="week-day"><div class="week-day-label"><span>${parseDate(d).toLocaleDateString('cs-CZ',{weekday:'short'})}</span><span class="week-date">${parseDate(d).getDate()}.</span></div>`:''}<button type="button" class="day-control day-square ${weekly?'week-square':''}" role="checkbox" aria-checked="false" data-id="${esc(h.id)}" data-date="${d}" tabindex="${d===focusDate?'0':'-1'}" ${d>current||!writable?'disabled':''}></button>${weekly?'</div>':''}`).join('')}</div>
-  </article>`).join('')||'<p class="empty">Zatím tu nejsou žádné návyky. Přidejte první.</p>';
+   <div class="habit-grid ${weekly?'week-grid':''}" role="group" aria-label="${weekly?'Týdenní značení':'Historie'} návyku ${esc(h.name)}" data-columns="${habitGrid.columns}" style="--grid-columns:${habitGrid.columns}">${habitGrid.dates.map(d=>`${weekly?`<div class="week-day"><div class="week-day-label"><span>${parseDate(d).toLocaleDateString('cs-CZ',{weekday:'short'})}</span><span class="week-date">${parseDate(d).getDate()}.</span></div>`:''}<button type="button" class="day-control day-square ${weekly?'week-square':''}" role="checkbox" aria-checked="false" data-id="${esc(h.id)}" data-date="${d}" tabindex="${d===focusDate?'0':'-1'}" ${d>current||!writable?'disabled':''}></button>${weekly?'</div>':''}`).join('')}</div>
+  </article>`;}).join('')||'<p class="empty">Zatím tu nejsou žádné návyky. Přidejte první.</p>';
  syncDayControls();renderStats();
  $('#today').disabled=selectedDate===current;
  const previousKey=shiftDate(selectedDate,-step),nextKey=shiftDate(selectedDate,step);
  $('#previous').disabled=previousKey.length!==10||previousKey<'1900-01-01';$('#next').disabled=nextKey.length!==10||nextKey>'9999-12-25';
- $('#previous').setAttribute('aria-label',weekly?'Předchozí týden':'Předchozích 26 týdnů');$('#next').setAttribute('aria-label',weekly?'Další týden':'Dalších 26 týdnů');
+ $('#previous').setAttribute('aria-label',weekly?'Předchozí týden':'Předchozí den');$('#next').setAttribute('aria-label',weekly?'Další týden':'Další den');
  $('#jump').value=selectedDate;
  $('#storage-status').textContent=writable?'Ukládá se v tomto zařízení':'Úložiště není dostupné';
 }
@@ -87,7 +86,8 @@ $('#habit-overview').addEventListener('keydown',e=>{
   writeDay(button.dataset.id,button.dataset.date,value==='skip'?null:'skip');return;
  }
  const weekly=!!button.closest('.week-grid');
- const delta=(weekly?{ArrowLeft:-1,ArrowRight:1}:{ArrowLeft:-7,ArrowRight:7,ArrowUp:-1,ArrowDown:1})[e.key];
+ const columns=Number(button.closest('.habit-grid')?.dataset.columns)||26;
+ const delta=(weekly?{ArrowLeft:-1,ArrowRight:1}:{ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns})[e.key];
  if(delta&&button.classList.contains('day-square')){
   e.preventDefault();
   const date=shiftDate(button.dataset.date,delta),grid=button.closest('.habit-grid');
@@ -108,13 +108,13 @@ document.querySelectorAll('[data-stats-period]').forEach(button=>button.onclick=
   render();
  });
 function navigate(key){interaction.reset();selectedDate=key;render();}
-$('#previous').onclick=()=>navigate(shiftDate(selectedDate,viewMode==='week'?-7:-182));$('#next').onclick=()=>navigate(shiftDate(selectedDate,viewMode==='week'?7:182));$('#today').onclick=()=>navigate(today());
+$('#previous').onclick=()=>navigate(shiftDate(selectedDate,viewMode==='week'?-7:-1));$('#next').onclick=()=>navigate(shiftDate(selectedDate,viewMode==='week'?7:1));$('#today').onclick=()=>navigate(today());
 $('#jump').onchange=e=>{if(e.target.value&&e.target.checkValidity()){try{parseDate(e.target.value);navigate(e.target.value);}catch{showNotice('Vyberte platné datum.',true);}}};
 function openEditor(id=null){editing=id;const h=state.habits.find(h=>h.id===id);$('#editor-title').textContent=h?'Upravit návyk':'Přidat návyk';$('#habit-color').value=h?habitColor(h):HABIT_COLORS[state.habits.length%HABIT_COLORS.length];updateColorPreview();$('#habit-name').value=h?.name||'';$('#habit-name').setCustomValidity('');$('#editor').showModal();$('#habit-name').focus();}
 function updateColorPreview(){$('#color-preview').dataset.color=$('#habit-color').value;}
 $('#habit-color').onchange=updateColorPreview;
 $('#add').onclick=()=>openEditor();$('#habit-name').oninput=e=>e.target.setCustomValidity('');
-$('#habit-form').onsubmit=e=>{e.preventDefault();const name=$('#habit-name').value.trim();if(!name){$('#habit-name').setCustomValidity('Vyplňte název návyku.');$('#habit-name').reportValidity();return;}const next=structuredClone(state);if(editing){const h=next.habits.find(h=>h.id===editing);if(!h){$('#editor').close();return;}h.name=name;h.color=$('#habit-color').value;}else next.habits.push({id:crypto.randomUUID(),name,color:$('#habit-color').value,days:{}});if(commit(next)){$('#editor').close();render();if($('#manager').open)renderManager();}};
+$('#habit-form').onsubmit=e=>{e.preventDefault();const name=$('#habit-name').value.trim();if(!name){$('#habit-name').setCustomValidity('Vyplňte název návyku.');$('#habit-name').reportValidity();return;}const next=structuredClone(state);if(editing){const h=next.habits.find(h=>h.id===editing);if(!h){$('#editor').close();return;}h.name=name;h.color=$('#habit-color').value;}else next.habits.push({id:crypto.randomUUID(),name,color:$('#habit-color').value,startedOn:today(),days:{}});if(commit(next)){$('#editor').close();render();if($('#manager').open)renderManager();}};
 function renderManager(){
  $('#manage-list').innerHTML=state.habits.length?state.habits.map((h,i)=>`<div class="manage-item"><p class="manage-name stat-habit"><span class="color-dot" data-color="${habitColor(h)}" aria-hidden="true"></span>${esc(h.name)}</p><div class="manage-actions"><button data-edit="${esc(h.id)}" aria-label="Upravit ${esc(h.name)}">Upravit</button><button data-move="-1" data-id="${esc(h.id)}" aria-label="Posunout ${esc(h.name)} nahoru" ${i===0?'disabled':''}>Nahoru</button><button data-move="1" data-id="${esc(h.id)}" aria-label="Posunout ${esc(h.name)} dolů" ${i===state.habits.length-1?'disabled':''}>Dolů</button><button class="delete" data-delete="${esc(h.id)}" aria-label="Smazat ${esc(h.name)}">Smazat</button></div></div>`).join(''):'<p class="dialog-description">Žádné návyky k úpravě.</p>';
 }

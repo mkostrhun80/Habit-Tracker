@@ -92,3 +92,31 @@ test('mřížka zachovává vybraný den přes rok, přestupný únor a změnu �
  assert.equal(historyWindow('2026-12-11',1).start,'2026-12-07');
  assert.throws(()=>historyWindow('2026-12-11',0));
 });
+
+test('začátek sledování doplní starým datům první záznam bez změny historie',async()=>{
+ const {withTrackingStarts}=await import('../dist/core.mjs');
+ const old=trainingState();delete old.habits[0].startedOn;
+ const migrated=withTrackingStarts(old,'2026-12-11');
+ assert.equal(migrated.habits[0].startedOn,'2026-12-07');
+ assert.equal(migrated.habits[1].startedOn,'2026-12-11');
+ assert.deepEqual(migrated.habits[0].days,old.habits[0].days);
+ assert.equal(old.habits[0].startedOn,undefined);
+});
+test('celkový přehled začíná prvním dnem a po něm následuje další den doprava',async()=>{
+ const {habitHistoryWindow}=await import('../dist/core.mjs');
+ const h={id:'training',name:'Trénink',startedOn:'2026-12-11',days:{'2026-12-11':true}};
+ const grid=habitHistoryWindow(h,'2026-12-11','2026-12-11');
+ assert.equal(grid.dates[0],'2026-12-11');assert.equal(grid.dates[1],'2026-12-12');
+ assert.equal(grid.dates[26],'2027-01-06');assert.equal(grid.columns,26);
+ assert.equal(grid.dates.length,182);
+});
+test('celkový přehled zahrne celou starší historii a zpětné doplnění posune začátek',async()=>{
+ const {habitHistoryWindow}=await import('../dist/core.mjs');
+ const h={id:'training',name:'Trénink',startedOn:'2025-01-01',days:{'2026-12-11':true}};
+ const grid=habitHistoryWindow(h,'2026-12-11','2026-12-11');assert.equal(grid.dates[0],'2025-01-01');assert.equal(grid.dates.includes('2026-12-11'),true);
+ let s=setDayStatus(initialState(),'water','2026-12-11',true,'2026-12-11');
+ s=setDayStatus(s,'water','2026-12-01',true,'2026-12-11');
+ s=setDayStatus(s,'water','2026-12-01',null,'2026-12-11');
+ assert.equal(s.habits[0].startedOn,'2026-12-01');
+ assert.equal(s.habits[0].days['2026-12-11'],true);
+});
