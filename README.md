@@ -4,13 +4,14 @@ Jednoduchá mobilní webová aplikace v češtině. Bez registrace, analytiky, e
 
 ## Používání
 
-- Tabulka ukazuje tři dny. Klepnutí na checkbox okamžitě uloží změnu.
+- Přepínač **Týden / Celkový přehled** mění týdenní zapisování se sedmi většími políčky na hustou mřížku historie. Poslední zvolené zobrazení se zachová po opětovném otevření.
+- Každý návyk má barevný blok s ikonou, větším kroužkem pro vybraný den a mřížkou 26 týdnů historie. Týdny jsou ve sloupcích, dny od pondělí do neděle v řádcích. Klepnutí na kroužek nebo čtvereček okamžitě uloží splnění. Bílá výplň znamená splněno, pomlčka volný den.
 - Dvojklik / dvojité klepnutí nastaví pomlčku: ten den návyk není plánovaný. Další dvojklik pomlčku odstraní; jedno klepnutí přepne na splněno. Klávesnicí lze pomlčku přepnout pomocí Shift + mezerník.
-- Pod tabulkou je týdenní / měsíční statistika jednotlivých návyků. Období odpovídá prostřednímu dni tabulky. Počítají se uplynulé dny včetně dneška, pomlčka se nezapočítává do plánu.
-- Dnešek je podbarvený, budoucí dny nelze zaškrtnout.
-- Tlačítka Předchozí / Další procházejí historii po třech dnech. Na libovolný den lze přejít výběrem data.
+- Pod přehledem je týdenní / měsíční statistika jednotlivých návyků. Období odpovídá vybranému dni. Počítají se uplynulé dny včetně dneška, pomlčka se nezapočítává do plánu.
+- Vybraný den je v mřížce orámovaný, budoucí dny jsou neaktivní. Mřížku lze ovládat šipkami na klávesnici, mezerníkem zaznamenat splnění a Shift + mezerník přepnout volný den.
+- Tlačítka Předchozí / Další posouvají týden, v celkovém přehledu celé zobrazené období 26 týdnů. Na libovolný den lze přejít výběrem data.
 - Přidávání, přejmenování a změna pořadí jsou dostupné přímo v aplikaci. Smazání celého návyku i historie vyžaduje potvrzení.
-- Každý návyk má vlastní barvu; upravit ji lze spolu s názvem. Kompaktní barevné řádky v tmavém i světlém režimu, případně vzhled podle zařízení.
+- Každý návyk má vlastní barvu; upravit ji lze spolu s názvem. Barevné bloky v tmavém i světlém režimu, případně vzhled podle zařízení.
 - Data jsou uložená v localStorage pro danou adresu, prohlížeč a zařízení. Zůstanou po zavření aplikace; nesynchronizují se mezi zařízeními. Smazání dat webu je odstraní.
 
 ## Instalace a offline režim

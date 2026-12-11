@@ -16,6 +16,14 @@ export function parseDate(key) {
   return date;
 }
 export function shiftDate(key, amount) { const date=parseDate(key); date.setDate(date.getDate()+amount); return dateKey(date); }
+export function historyWindow(anchor,weeks=26){
+  const date=parseDate(anchor);
+  if(!Number.isInteger(weeks)||weeks<1||weeks>52)throw new Error('Neplatný počet týdnů.');
+  const monday=shiftDate(anchor,-((date.getDay()+6)%7));
+  const start=shiftDate(monday,-7*(weeks-1));
+  const dates=Array.from({length:weeks*7},(_,i)=>shiftDate(start,i));
+  return {start,end:dates.at(-1),dates,columns:weeks};
+}
 export function initialState() {return {version:1,habits:[{id:'water',name:'Vypít 3 l vody',days:{}},{id:'reading',name:'Přečíst 5–10 stránek',days:{}}]};}
 export function validateState(state) {
   if(state?.version!==1||!Array.isArray(state.habits)) throw new Error('Neplatná uložená data');

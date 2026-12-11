@@ -74,3 +74,21 @@ test('barva zůstává stejná po přesunu a změně názvu, stará historie se 
  assert.equal(restored.habits[1].days['2026-12-08'],'skip');
  assert.equal(restored.habits[1].days['2026-12-09'],true);
 });
+
+test('mřížka obsahuje 26 celých týdnů od pondělí do neděle',async()=>{
+ const {historyWindow,parseDate,shiftDate}=await import('../dist/core.mjs');
+ const grid=historyWindow('2026-12-11');
+ assert.equal(grid.columns,26);assert.equal(grid.dates.length,182);
+ assert.equal(grid.start,'2026-06-15');assert.equal(grid.end,'2026-12-13');
+ assert.equal(parseDate(grid.start).getDay(),1);assert.equal(parseDate(grid.end).getDay(),0);
+ assert.equal(new Set(grid.dates).size,182);
+ grid.dates.forEach((date,i)=>assert.equal(date,shiftDate(grid.start,i)));
+});
+test('mřížka zachovává vybraný den přes rok, přestupný únor a změnu času',async()=>{
+ const {historyWindow}=await import('../dist/core.mjs');
+ for(const anchor of ['2027-01-01','2028-02-29','2026-03-29','2026-10-25']){
+  const grid=historyWindow(anchor);assert.equal(grid.dates.includes(anchor),true);assert.equal(grid.dates.length,182);
+ }
+ assert.equal(historyWindow('2026-12-11',1).start,'2026-12-07');
+ assert.throws(()=>historyWindow('2026-12-11',0));
+});

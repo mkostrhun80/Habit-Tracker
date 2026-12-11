@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15151c">
-<meta name="description" content="Jednoduchý přehled návyků. Tři dny, checkboxy a vaše vlastní tempo. Offline a bez registrace.">
+<meta name="description" content="Jednoduchý přehled návyků. Barevné návyky a přehledná mřížka dnů. Offline a bez registrace.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Návyky">
 <title>Návyky</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css?v=7">
+<link rel="stylesheet" href="./styles.css?v=9">
 <script>document.documentElement.dataset.theme='dark';try{document.documentElement.dataset.theme=localStorage.getItem('navyky-theme')||'dark'}catch{}</script>
-<script type="module" src="./app.mjs?v=7"></script>
+<script type="module" src="./app.mjs?v=9"></script>
 </head>
 <body>
 <div class="app">
@@ -24,16 +24,18 @@
 <main>
   <div class="page-heading"><div><p class="eyebrow" id="month"></p><h1>Moje návyky</h1></div><button id="manage" class="plain-button">Upravit návyky</button></div>
   <section aria-label="Přehled návyků">
+    <div class="view-toggle" role="group" aria-label="Zobrazení návyků"><button type="button" data-view-mode="week" aria-pressed="true">Týden</button><button type="button" data-view-mode="overview" aria-pressed="false">Celkový přehled</button></div>
     <div class="period-navigation">
-      <button id="previous" class="nav-button" aria-label="Předchozí tři dny"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Předchozí</span></button>
+      <button id="previous" class="nav-button" aria-label="Předchozí den"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Předchozí</span></button>
       <p id="range" aria-live="polite"></p>
-      <button id="next" class="nav-button" aria-label="Další tři dny"><span>Další</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="next" class="nav-button" aria-label="Další den"><span>Další</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m10 6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <div id="habit-table"></div>
+    <div class="history-bar"><button id="today" class="small-button">Dnes</button><label class="date-label" for="jump">Přejít na datum <input id="jump" type="date" min="1900-01-01" max="9999-12-25" aria-label="Přejít na datum"></label></div>
+    <p id="grid-range" class="grid-range"></p>
+    <div id="habit-overview" class="habit-overview"></div>
     <button id="add" class="add-button"><span aria-hidden="true">＋</span> Přidat návyk</button>
-    <div class="history-bar"><button id="today" class="small-button">Dnes</button><label class="date-label" for="jump">Přejít na datum <input id="jump" type="date" min="1900-01-01" max="9999-12-29" aria-label="Přejít na datum"></label></div>
   </section>
-  <p class="table-help">Klepnutí = splněno. Dvojklik nebo dvojité klepnutí = pomlčka (ten den nemám dělat). Další dvojklik pomlčku zruší. Minulé dny můžete upravit.</p>
+  <p id="overview-help" class="table-help">Kroužek označí vybraný den, čtverečky ukazují historii. Klepnutí = splněno, dvojité klepnutí = volný den (pomlčka). Pro přesnou úpravu historie vyberte datum nahoře.</p>
   <p id="notice" class="notice" role="status" aria-live="polite"></p>
   <section class="statistics" aria-labelledby="stats-title">
     <div class="stats-heading"><h2 id="stats-title">Statistika</h2><div class="stats-toggle" role="group" aria-label="Období statistiky"><button type="button" data-stats-period="week" aria-pressed="true">Týden</button><button type="button" data-stats-period="month" aria-pressed="false">Měsíc</button></div></div>
