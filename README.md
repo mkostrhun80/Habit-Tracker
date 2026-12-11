@@ -4,8 +4,8 @@ Jednoduchá mobilní webová aplikace v češtině. Bez registrace, analytiky, e
 
 ## Používání
 
-- Přepínač **Týden / Celkový přehled** mění týdenní zapisování se sedmi většími políčky na hustou mřížku historie. Poslední zvolené zobrazení se zachová po opětovném otevření.
-- Každý návyk má barevný blok s ikonou, větším kroužkem pro vybraný den a mřížkou celé historie. První den sledování je vlevo nahoře, další dny pokračují doprava a poté na dalším řádku. Klepnutí na kroužek nebo čtvereček okamžitě uloží splnění. Bílá výplň znamená splněno, pomlčka volný den.
+- Přepínač **Týden / Celkový přehled** mění týdenní zapisování ve společné tabulce (návyky v řádcích, pondělí až neděle ve sloupcích) na hustou mřížku historie. Poslední zvolené zobrazení se zachová po opětovném otevření.
+- V celkovém přehledu má každý návyk barevný blok s ikonou, větším kroužkem pro vybraný den a mřížkou celé historie. První den sledování je vlevo nahoře, další dny pokračují doprava a poté na dalším řádku. Klepnutí na kroužek nebo čtvereček okamžitě uloží splnění. Bílá výplň znamená splněno, pomlčka volný den.
 - Dvojklik / dvojité klepnutí nastaví pomlčku: ten den návyk není plánovaný. Další dvojklik pomlčku odstraní; jedno klepnutí přepne na splněno. Klávesnicí lze pomlčku přepnout pomocí Shift + mezerník.
 - Pod přehledem je týdenní / měsíční statistika jednotlivých návyků. Období odpovídá vybranému dni. Počítají se uplynulé dny včetně dneška, pomlčka se nezapočítává do plánu.
 - Vybraný den je v mřížce orámovaný, budoucí dny jsou neaktivní. Mřížku lze ovládat šipkami na klávesnici, mezerníkem zaznamenat splnění a Shift + mezerník přepnout volný den.

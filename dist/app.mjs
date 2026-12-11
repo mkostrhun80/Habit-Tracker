@@ -1,5 +1,5 @@
-import {STORAGE_KEY,HABIT_COLORS,habitColor,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats,historyWindow,withTrackingStarts,habitHistoryWindow} from './core.mjs?v=10';
-import {createCellInteraction} from './interaction.mjs?v=10';
+import {STORAGE_KEY,HABIT_COLORS,habitColor,dateKey,parseDate,shiftDate,initialState,validateState,persist,setDayStatus,periodStats,historyWindow,withTrackingStarts,habitHistoryWindow} from './core.mjs?v=11';
+import {createCellInteraction} from './interaction.mjs?v=11';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>dateKey(new Date());
@@ -17,6 +17,10 @@ function habitIcon(h){
  return `<span class="habit-glyph" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
 }
 const longDate=key=>parseDate(key).toLocaleDateString('cs-CZ',{day:'numeric',month:'long',year:'numeric'});
+function renderWeekTable(grid,current){
+ if(!state.habits.length)return '<p class="empty">Zatím tu nejsou žádné návyky. Přidejte první.</p>';
+ return `<table class="week-table habit-grid week-grid" data-columns="7" aria-label="Týdenní značení návyků"><colgroup><col class="week-name-col">${grid.dates.map(()=>'<col>').join('')}</colgroup><thead><tr><th scope="col">Návyk</th>${grid.dates.map(d=>`<th scope="col" class="${d===selectedDate?'is-selected':''}" ${d===current?'aria-current="date"':''}><span>${parseDate(d).toLocaleDateString('cs-CZ',{weekday:'short'})}</span><span class="table-date">${parseDate(d).getDate()}.</span></th>`).join('')}</tr></thead><tbody>${state.habits.map(h=>`<tr data-color="${habitColor(h)}"><th scope="row"><span class="stat-habit"><span class="color-dot" aria-hidden="true"></span><span>${esc(h.name)}</span></span></th>${grid.dates.map(d=>`<td class="${d===selectedDate?'is-selected':''}"><button type="button" class="day-control day-square week-table-control" role="checkbox" aria-checked="false" data-id="${esc(h.id)}" data-date="${d}" tabindex="${d===(selectedDate<=current?selectedDate:current)?'0':'-1'}" ${d>current||!writable?'disabled':''}></button></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
 function render(){
  const current=today(),weekly=viewMode==='week',grid=historyWindow(selectedDate,weekly?1:26),step=weekly?7:1;
  $('#month').textContent=parseDate(selectedDate).toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
@@ -24,9 +28,9 @@ function render(){
  $('#range').textContent=weekly?(first.getMonth()===last.getMonth()?`${first.getDate()}.–${last.getDate()}. ${last.getMonth()+1}. ${last.getFullYear()}`:`${first.toLocaleDateString('cs-CZ')} – ${last.toLocaleDateString('cs-CZ')}`):`${selectedDate===current?'Dnes · ':''}${parseDate(selectedDate).toLocaleDateString('cs-CZ')}`;
  document.querySelectorAll('[data-view-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.viewMode===viewMode)));
  $('#grid-range').hidden=weekly;
- $('#overview-help').textContent=weekly?'Klepnutí na den = splněno. Dvojité klepnutí = volný den (pomlčka). Kroužek vpravo označí den vybraný v kalendáři.':'Kroužek označí vybraný den, čtverečky jdou od začátku sledování zleva doprava. Klepnutí = splněno, dvojité klepnutí = volný den (pomlčka).';
+ $('#overview-help').textContent=weekly?'Klepnutí na políčko = splněno. Dvojité klepnutí = volný den (pomlčka).':'Kroužek označí vybraný den, čtverečky jdou od začátku sledování zleva doprava. Klepnutí = splněno, dvojité klepnutí = volný den (pomlčka).';
  $('#grid-range').textContent='Historie od prvního dne sledování · zleva doprava';
- $('#habit-overview').innerHTML=state.habits.map((h,index)=>{const habitGrid=weekly?grid:habitHistoryWindow(h,selectedDate,current);const focusDate=selectedDate<=current?selectedDate:(current>=habitGrid.start?current:null);return `
+ $('#habit-overview').innerHTML=weekly?renderWeekTable(grid,current):state.habits.map((h,index)=>{const habitGrid=weekly?grid:habitHistoryWindow(h,selectedDate,current);const focusDate=selectedDate<=current?selectedDate:(current>=habitGrid.start?current:null);return `
   <article class="habit-card" data-color="${habitColor(h)}" aria-labelledby="habit-title-${index}">
    <div class="habit-card-header"><div class="habit-card-name">${habitIcon(h)}<h2 id="habit-title-${index}">${esc(h.name)}</h2></div>
     <button type="button" class="day-control card-toggle" role="checkbox" aria-checked="false" data-id="${esc(h.id)}" data-date="${selectedDate}" ${selectedDate>current||!writable?'disabled':''}></button>
@@ -90,7 +94,7 @@ $('#habit-overview').addEventListener('keydown',e=>{
  const delta=(weekly?{ArrowLeft:-1,ArrowRight:1}:{ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns})[e.key];
  if(delta&&button.classList.contains('day-square')){
   e.preventDefault();
-  const date=shiftDate(button.dataset.date,delta),grid=button.closest('.habit-grid');
+  const date=shiftDate(button.dataset.date,delta),grid=button.closest('.week-table')?button.closest('tr'):button.closest('.habit-grid');
   const next=[...grid.querySelectorAll('.day-square')].find(cell=>cell.dataset.date===date&&!cell.disabled);
   if(next){grid.querySelectorAll('.day-square').forEach(cell=>cell.tabIndex=-1);next.tabIndex=0;next.focus();}
  }

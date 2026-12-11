@@ -1,5 +1,5 @@
-const CACHE='navyky-shell-v10';
-const ASSETS=['./','./index.html','./styles.css?v=10','./app.mjs?v=10','./core.mjs?v=10','./interaction.mjs?v=10','./wallpaper-night.svg','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const CACHE='navyky-shell-v11';
+const ASSETS=['./','./index.html','./styles.css?v=11','./app.mjs?v=11','./core.mjs?v=11','./interaction.mjs?v=11','./wallpaper-night.svg','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('navyky-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{
